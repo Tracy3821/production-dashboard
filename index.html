@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>苏州灵猴机器人 — 生产运营看板</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon"><i class="fas fa-robot"></i></div>
+        <div class="logo-text">
+          <span class="logo-main">灵猴机器人</span>
+          <span class="logo-sub">生产运营看板</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="overview">
+        <i class="fas fa-th-large"></i><span>总览仪表盘</span>
+      </a>
+      <a href="#" class="nav-item" data-page="io">
+        <i class="fas fa-exchange-alt"></i><span>投入产出</span>
+      </a>
+      <a href="#" class="nav-item" data-page="personnel">
+        <i class="fas fa-users"></i><span>人员管理</span>
+      </a>
+      <a href="#" class="nav-item" data-page="oee">
+        <i class="fas fa-tachometer-alt"></i><span>OEE 分析</span>
+      </a>
+      <a href="#" class="nav-item" data-page="quality">
+        <i class="fas fa-check-circle"></i><span>质量管理</span>
+      </a>
+      <a href="#" class="nav-item" data-page="value">
+        <i class="fas fa-chart-bar"></i><span>产值分析</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        <span>实时数据</span>
+      </div>
+      <div class="last-update" id="lastUpdate">更新中...</div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main-content">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="page-title" id="pageTitle">总览仪表盘</h1>
+        <div class="breadcrumb" id="breadcrumb">生产运营 / 总览仪表盘</div>
+      </div>
+      <div class="topbar-filters">
+        <div class="filter-group">
+          <label><i class="fas fa-calendar-alt"></i></label>
+          <select id="periodFilter" class="filter-select">
+            <option value="day">今日</option>
+            <option value="week">近7天</option>
+            <option value="month">本月</option>
+            <option value="all">全部数据</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label><i class="fas fa-calendar-day"></i></label>
+          <input type="date" id="dateFilter" class="filter-input" />
+        </div>
+        <div class="filter-group">
+          <label><i class="fas fa-clock"></i></label>
+          <select id="shiftFilter" class="filter-select">
+            <option value="all">全部班次</option>
+            <option value="早班">早班 08:00-20:00</option>
+            <option value="晚班">晚班 20:00-08:00</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label><i class="fas fa-industry"></i></label>
+          <select id="lineFilter" class="filter-select">
+            <option value="all">全部车间</option>
+            <option value="动定子">动定子</option>
+            <option value="工业机器人">工业机器人</option>
+            <option value="关节模组">关节模组</option>
+            <option value="模组班组">模组班组</option>
+            <option value="视觉班组">视觉班组</option>
+            <option value="通用打样">通用打样</option>
+            <option value="通用机器人">通用机器人</option>
+            <option value="移动机器人">移动机器人</option>
+          </select>
+        </div>
+        <button class="btn-refresh" onclick="refreshData()">
+          <i class="fas fa-sync-alt" id="refreshIcon"></i> 刷新
+        </button>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- ===== OVERVIEW PAGE ===== -->
+      <div class="page active" id="page-overview">
+
+        <!-- ⚠ Anomaly Alert Panel -->
+        <div id="anomalyPanel" style="margin-bottom:16px;"></div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon"><i class="fas fa-boxes"></i></div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="ov-output">—</div>
+              <div class="kpi-label">今日实际产量</div>
+              <div class="kpi-sub" id="ov-output-plan">计划 —</div>
+            </div>
+            <div class="kpi-badge" id="ov-output-rate">—%</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-icon"><i class="fas fa-tachometer-alt"></i></div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="ov-oee">—%</div>
+              <div class="kpi-label">综合 OEE</div>
+              <div class="kpi-sub" id="ov-oee-target">目标 ≥85%</div>
+            </div>
+            <div class="kpi-badge" id="ov-oee-badge">—</div>
+          </div>
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-icon"><i class="fas fa-check-double"></i></div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="ov-yield">—%</div>
+              <div class="kpi-label">综合良率</div>
+              <div class="kpi-sub" id="ov-yield-target">目标 ≥98%</div>
+            </div>
+            <div class="kpi-badge" id="ov-yield-badge">—</div>
+          </div>
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-icon"><i class="fas fa-user-cog"></i></div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="ov-percapita">—</div>
+              <div class="kpi-label">人均产值（万元/人）</div>
+              <div class="kpi-sub" id="ov-percapita-sub">在岗 — 人</div>
+            </div>
+            <div class="kpi-badge" id="ov-percapita-badge">—</div>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-icon"><i class="fas fa-coins"></i></div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="ov-value">—</div>
+              <div class="kpi-label">今日产值（万元）</div>
+              <div class="kpi-sub" id="ov-value-plan">计划 —</div>
+            </div>
+            <div class="kpi-badge" id="ov-value-rate">—%</div>
+          </div>
+          <div class="kpi-card kpi-red">
+            <div class="kpi-icon"><i class="fas fa-users"></i></div>
+            <div class="kpi-body">
+              <div class="kpi-value" id="ov-headcount">—</div>
+              <div class="kpi-label">在岗人数</div>
+              <div class="kpi-sub" id="ov-absent">缺勤 — 人</div>
+            </div>
+            <div class="kpi-badge" id="ov-attendance">—%</div>
+          </div>
+        </div>
+
+        <!-- Workshop Status (moved to top) -->
+        <div class="chart-card" style="margin-bottom:14px;">
+          <div class="card-header">
+            <h3><i class="fas fa-industry"></i> 各车间实时状态</h3>
+            <span class="live-tag"><span class="live-dot-sm"></span> 实时</span>
+          </div>
+          <div class="line-status-grid" id="lineStatusGrid"></div>
+        </div>
+
+        <!-- Charts Row 1: IO bar + OEE gauges -->
+        <div class="charts-row-3">
+          <div class="chart-card span-2">
+            <div class="card-header">
+              <h3><i class="fas fa-chart-bar"></i> 各产线投入产出对比（计划 vs 实际）</h3>
+            </div>
+            <div style="position:relative;height:140px;"><canvas id="ioBarChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header">
+              <h3><i class="fas fa-tachometer-alt"></i> OEE 分解</h3>
+            </div>
+            <div class="oee-gauges" id="oeeGauges">
+              <div class="oee-gauge-item">
+                <div class="gauge-label">可用率</div>
+                <div class="gauge-bar-wrap"><div class="gauge-bar avail" id="gauge-avail" style="width:0%"></div></div>
+                <div class="gauge-value" id="val-avail">—%</div>
+              </div>
+              <div class="oee-gauge-item">
+                <div class="gauge-label">性能率</div>
+                <div class="gauge-bar-wrap"><div class="gauge-bar perf" id="gauge-perf" style="width:0%"></div></div>
+                <div class="gauge-value" id="val-perf">—%</div>
+              </div>
+              <div class="oee-gauge-item">
+                <div class="gauge-label">质量率</div>
+                <div class="gauge-bar-wrap"><div class="gauge-bar qual" id="gauge-qual" style="width:0%"></div></div>
+                <div class="gauge-value" id="val-qual">—%</div>
+              </div>
+              <div class="oee-gauge-item oee-total">
+                <div class="gauge-label">综合 OEE</div>
+                <div class="gauge-bar-wrap"><div class="gauge-bar oee-bar" id="gauge-oee" style="width:0%"></div></div>
+                <div class="gauge-value" id="val-oee">—%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2: OEE trend + yield trend -->
+        <div class="charts-row-2">
+          <div class="chart-card">
+            <div class="card-header">
+              <h3><i class="fas fa-chart-line"></i> 近30天 OEE 趋势</h3>
+            </div>
+            <div style="position:relative;height:130px;"><canvas id="oeeTrendChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header">
+              <h3><i class="fas fa-chart-line"></i> 近30天良率趋势</h3>
+            </div>
+            <div style="position:relative;height:130px;"><canvas id="yieldTrendChart"></canvas></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ===== INPUT/OUTPUT PAGE ===== -->
+      <div class="page" id="page-io">
+        <div class="section-toolbar">
+          <div class="toolbar-tabs" id="ioTabs">
+            <button class="tab-btn active" onclick="switchIOTab('daily')">日报</button>
+            <button class="tab-btn" onclick="switchIOTab('weekly')">周报</button>
+            <button class="tab-btn" onclick="switchIOTab('monthly')">月报</button>
+          </div>
+          <button class="btn-export" onclick="exportIOData()"><i class="fas fa-download"></i> 导出</button>
+        </div>
+
+        <div class="kpi-grid-4">
+          <div class="mini-stat">
+            <div class="mini-stat-label">计划总产量</div>
+            <div class="mini-stat-value text-blue" id="io-plan-total">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">实际总产量</div>
+            <div class="mini-stat-value text-green" id="io-actual-total">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">达成率</div>
+            <div class="mini-stat-value" id="io-achieve-rate">—%</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">产量差异</div>
+            <div class="mini-stat-value" id="io-diff">—</div>
+          </div>
+        </div>
+
+        <div class="charts-row-2">
+          <div class="chart-card">
+            <div class="card-header"><h3>计划 vs 实际产量（按产线）</h3></div>
+            <div style="position:relative;height:180px;"><canvas id="ioPlanActualChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header"><h3>计划 vs 实际工时（按班次）</h3></div>
+            <div style="position:relative;height:180px;"><canvas id="ioHoursChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="card-header">
+            <h3>投入产出明细表</h3>
+            <span class="record-count" id="ioTableCount"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="prod-table">
+              <thead>
+                <tr>
+                  <th>日期</th><th>产线</th><th>班次</th><th>产品</th>
+                  <th>计划产量</th><th>实际产量</th><th>达成率</th>
+                  <th>计划工时</th><th>实际工时</th>
+                  <th>计划产值(万)</th><th>实际产值(万)</th><th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="ioTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PERSONNEL PAGE ===== -->
+      <div class="page" id="page-personnel">
+        <div class="kpi-grid-4">
+          <div class="mini-stat">
+            <div class="mini-stat-label">计划在岗人数</div>
+            <div class="mini-stat-value text-blue" id="per-plan">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">实际在岗人数</div>
+            <div class="mini-stat-value text-green" id="per-actual">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">缺勤人数</div>
+            <div class="mini-stat-value text-red" id="per-absent">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">出勤率</div>
+            <div class="mini-stat-value" id="per-rate">—%</div>
+          </div>
+        </div>
+
+        <div class="charts-row-2">
+          <div class="chart-card">
+            <div class="card-header"><h3>各产线人员配置（计划 vs 实际）</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="perLineChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header"><h3>近30天出勤率趋势</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="perTrendChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts-row-2">
+          <div class="chart-card">
+            <div class="card-header"><h3>人均产值趋势（万元/人·天）</h3></div>
+            <div style="position:relative;height:160px;"><canvas id="perValueChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header"><h3>人员效率分布</h3></div>
+            <div class="personnel-detail" id="personnelDetail"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== OEE PAGE ===== -->
+      <div class="page" id="page-oee">
+        <div class="kpi-grid-4">
+          <div class="mini-stat">
+            <div class="mini-stat-label">综合 OEE</div>
+            <div class="mini-stat-value" id="oee-overall">—%</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">可用率（时间稼动率）</div>
+            <div class="mini-stat-value text-blue" id="oee-avail">—%</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">性能率（速度稼动率）</div>
+            <div class="mini-stat-value text-teal" id="oee-perf">—%</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">质量率（良品率）</div>
+            <div class="mini-stat-value text-green" id="oee-qual">—%</div>
+          </div>
+        </div>
+
+        <div class="charts-row-3">
+          <div class="chart-card span-2">
+            <div class="card-header"><h3>各产线 OEE 对比（近7天均值）</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="oeeLineChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header"><h3>OEE 损失分析</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="oeeLossChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="card-header"><h3>OEE 趋势（近30天，按产线）</h3></div>
+          <div style="position:relative;height:140px;"><canvas id="oeeTrend30Chart"></canvas></div>
+        </div>
+
+        <div class="chart-card" style="margin-top:16px;">
+          <div class="card-header"><h3>停机原因分析</h3></div>
+          <div class="downtime-list" id="downtimeList"></div>
+        </div>
+      </div>
+
+      <!-- ===== QUALITY PAGE ===== -->
+      <div class="page" id="page-quality">
+        <div class="kpi-grid-4">
+          <div class="mini-stat">
+            <div class="mini-stat-label">综合良率</div>
+            <div class="mini-stat-value text-green" id="qual-yield">—%</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">今日不良品数</div>
+            <div class="mini-stat-value text-red" id="qual-defects">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">不良品率</div>
+            <div class="mini-stat-value text-amber" id="qual-defect-rate">—%</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">质量损失产值(万)</div>
+            <div class="mini-stat-value text-red" id="qual-loss-value">—</div>
+          </div>
+        </div>
+
+        <div class="charts-row-2">
+          <div class="chart-card">
+            <div class="card-header"><h3>各产线良率对比</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="qualLineChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header"><h3>不良类型分布</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="defectTypeChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="card-header"><h3>良率趋势（近30天，按产线）</h3></div>
+          <div style="position:relative;height:140px;"><canvas id="yieldTrend30Chart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ===== VALUE PAGE ===== -->
+      <div class="page" id="page-value">
+        <div class="kpi-grid-4">
+          <div class="mini-stat">
+            <div class="mini-stat-label">今日实际产值(万元)</div>
+            <div class="mini-stat-value text-blue" id="val-today">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">本月累计产值(万元)</div>
+            <div class="mini-stat-value text-green" id="val-month">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">人均日产值(万元/人)</div>
+            <div class="mini-stat-value text-purple" id="val-percapita">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">产值达成率</div>
+            <div class="mini-stat-value" id="val-achieve">—%</div>
+          </div>
+        </div>
+
+        <!-- 产品线产值对比 (NEW) -->
+        <div class="chart-card" style="margin-bottom:10px;">
+          <div class="card-header">
+            <h3><i class="fas fa-chart-bar"></i> 各车间产值对比（今日计划 vs 实际）</h3>
+            <span style="font-size:11px;color:#6b7280;">单位：万元</span>
+          </div>
+          <div style="position:relative;height:150px;"><canvas id="workshopValueCompareChart"></canvas></div>
+        </div>
+
+        <div class="charts-row-2">
+          <div class="chart-card">
+            <div class="card-header"><h3><i class="fas fa-chart-pie"></i> 各车间产值占比（今日）</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="workshopValuePieChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header"><h3>人均产值对比（各车间）</h3></div>
+            <div style="position:relative;height:170px;"><canvas id="workshopPerCapitaChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="charts-row-2">
+          <div class="chart-card">
+            <div class="card-header"><h3>人均产值趋势（近14天，全厂）</h3></div>
+            <div style="position:relative;height:150px;"><canvas id="perCapitaChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="card-header"><h3>近14天产值趋势（计划 vs 实际）</h3></div>
+            <div style="position:relative;height:150px;"><canvas id="valueTrendChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="chart-card" style="margin-top:14px;">
+          <div class="card-header"><h3>各车间产值明细</h3></div>
+          <div class="value-detail-grid" id="valueDetailGrid"></div>
+        </div>
+      </div>
+
+    </div><!-- end page-content -->
+  </main>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="workorders.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
